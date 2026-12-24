@@ -1,0 +1,26 @@
+build/
+dist/
+
+# CMake generated files
+CMakeCache.txt
+CMakeUserPresets.json
+CMakeFiles/
+cmake_install.cmake
+Makefile
+compile_commands.json
+
+# Qt Creator / IDE files
+*.user
+*.user.*
+.idea/
+.vscode/
+
+# Compiled binaries and libraries
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dll
+*.dylib
+*.exe
