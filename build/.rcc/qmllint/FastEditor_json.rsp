@@ -1,0 +1,16 @@
+--bare
+-I
+/home/awkward/Projects/fed/build
+-I
+/home/awkward/Projects/fed/build/FastEditor
+-I
+/home/awkward/Projects/fed/build
+-I
+/usr/lib64/qt6/qml
+--resource
+/home/awkward/Projects/fed/build/.qt/rcc/qmake_FastEditor.qrc
+--resource
+/home/awkward/Projects/fed/build/.qt/rcc/FastEditor_raw_qml_0.qrc
+/home/awkward/Projects/fed/src/Main.qml
+--json
+/home/awkward/Projects/fed/build/FastEditor_qmllint.json

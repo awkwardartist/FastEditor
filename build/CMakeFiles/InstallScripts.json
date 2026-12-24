@@ -1,0 +1,7 @@
+{
+	"InstallScripts" : 
+	[
+		"/home/awkward/Projects/fed/build/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

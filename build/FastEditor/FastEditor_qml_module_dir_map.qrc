@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/">
+    <file alias="/qt/qml/FastEditor">/home/awkward/Projects/fed/build/FastEditor</file>
+
+  </qresource>
+</RCC>
