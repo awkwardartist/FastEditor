@@ -82,6 +82,7 @@ qint64 FileBuffer::getX() {
 	return this->position - start;
 }
 
+/*
 Q_INVOKABLE bool FileBuffer::removeChar() {
 	if(!this->position || !this->buffer || !this->currentBufferSize)
 		return false;
@@ -91,6 +92,28 @@ Q_INVOKABLE bool FileBuffer::removeChar() {
 		if(i == this->position - 1) continue;
 		newBuffer[j++] = this->buffer[i];
 	}
+	free(this->buffer);
+	this->buffer = newBuffer;
+	this->currentBufferSize--;
+	this->position--;
+
+	// contents first: updating text resets TextEdit.cursorPosition,
+	// so positionChanged must fire afterwards to restore it
+	emit contentsChanged();
+	emit positionChanged();
+	return true;
+}
+*/
+Q_INVOKABLE bool FileBuffer::removeChar() {
+	if(!this->position || !this->buffer || this->position > this->currentBufferSize)
+		return false;
+	// attempt to pop char
+	char chr = '\0';
+	char *newBuffer = strPop(this->buffer, &chr, this->position - 1);
+	if(!newBuffer)
+		return false;
+
+	// successful
 	free(this->buffer);
 	this->buffer = newBuffer;
 	this->currentBufferSize--;

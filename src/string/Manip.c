@@ -4,6 +4,48 @@
 #include <string.h>
 #include <stdint.h>
 
+// removes the char s[at], writes it to *out,
+// then returns the new string
+char *strPop(char *s, char *out, size_t at) {
+	if (!s) return NULL;
+
+	size_t len = strlen(s);
+	if (len == 0 || at >= len) return NULL;
+
+	char *newBuffer = calloc(len, 1); // len-1 chars plus '\0'
+	if (!newBuffer) return NULL;
+
+	if (out) *out = s[at];
+
+	for (size_t i = 0, j = 0; i < len; ++i) {
+		if (i != at) newBuffer[j++] = s[i];
+	}
+	return newBuffer;
+}
+/*
+char *strPop(char *s, char *out, size_t at) {
+	if(!s) return NULL;
+
+	size_t len = strlen(s);
+	if(!s || len <= 0 || at >= len) return NULL;
+
+	char *newBuffer = calloc(1, len);
+	if(!newBuffer) return NULL;
+
+	// now fill newBuffer
+	if(out) *out = '\0';
+	for(size_t i = 0, j = 0; s[i]; ++i) {
+		if(i == at) {
+			if(out) *out = s[i];
+			continue; // skip "at"
+		}
+		newBuffer[j++] = s[i];
+	}
+	return newBuffer;
+}
+*/
+
+
 char *strWrite(char *s, const char *toWrite, size_t count, size_t at) {
 	size_t s_size = 0;
 	char *out = s;
@@ -17,7 +59,7 @@ char *strWrite(char *s, const char *toWrite, size_t count, size_t at) {
 		// only grow if toWrite doesn't fit
 		size_t newSize = count + at + 1;
 		s = realloc(s, newSize);
-		if(!s) 
+		if(!s)
 			return NULL;
 	}
 	// write to s

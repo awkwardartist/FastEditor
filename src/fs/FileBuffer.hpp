@@ -67,6 +67,7 @@ private:
 	Q_INVOKABLE bool move(qint64 x, qint64 y);
 	Q_INVOKABLE bool fileOpen() const { return (this->currentFilePtr != 0); }
 	Q_INVOKABLE qint64 countLines();
+	Q_INVOKABLE qint64 getLastPosition();						// gets the position of the last char in buffer
 
 signals:
 	void positionChanged();
