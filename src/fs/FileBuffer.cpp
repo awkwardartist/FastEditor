@@ -9,6 +9,24 @@
 
 // TODO: write an insert function
 
+bool FileBuffer::removeChar() {
+	if(!this->position || !this->buffer || !this->currentBufferSize)
+		return false;
+
+	char *newBuffer = (char*)calloc(1, this->currentBufferSize - 1);
+	for(int i = 0, j = 0; i < this->currentBufferSize; ++i) {
+		if(i == this->position - 1) continue;
+		newBuffer[j++] = this->buffer[i];
+	}
+	free(this->buffer);
+	this->buffer = newBuffer;
+	this->position--;
+
+	emit contentsChanged();
+	return true;
+}
+
+// inserts text at the current position
 bool FileBuffer::insert(const QString& text) {
 	if(!this->buffer) return this->write(text);
 
@@ -209,13 +227,16 @@ void FileBuffer::setFilePath(const QString& path) {
 }
 
 bool FileBuffer::seek(int offset) {
-	if(offset == 0 || !this->currentFilePtr) return false;
+	// random C++ bullshit go I guess
+	const int64_t newPos = static_cast<int64_t>(this->position)
+		+ static_cast<int64_t>(offset);
+	const int64_t endPos = (this->buffer && this->currentBufferSize > 0)
+		? static_cast<int64_t>(this->currentBufferSize - 1)
+		: static_cast<int64_t>(this->currentFileSize);
 
-	ssize_t pos = (ssize_t)this->position;
-	if(offset + pos < 0) return false;
-	if(offset + pos >= this->currentBufferSize) return false;
-	
-	this->position += offset;
+	if(newPos < 0 || newPos > endPos) return false;
+
+	this->position = static_cast<size_t>(newPos);
 	return true;
 }
 

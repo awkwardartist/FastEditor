@@ -29,8 +29,9 @@ Window {
 
 				switch(event.key) {
 					case Qt.Key_Return: bufferCtl.write("\n"); break
-					case Qt.Key_Left: bufferCtl.seek(1); break
-					case Qt.Key_Right: bufferCtl.seek(-1); break
+					case Qt.Key_Left: bufferCtl.seek(-1); break
+					case Qt.Key_Right: bufferCtl.seek(1); break
+					case Qt.Key_Backspace: bufferCtl.removeChar(); break
 					default:
 						if(event.text.length == 1) {
 							// update buffer
