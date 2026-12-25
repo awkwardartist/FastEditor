@@ -2,12 +2,69 @@
 #include <QByteArray>
 #include <QObject>
 #include <QUrl>
-#include <QDir>
+#include <QFile>
+#include <QSaveFile>
+#include <stdlib.h>
 #include <string.h>
-#include <stdio.h>
 #include "FileBuffer.hpp"
 
-// TODO: write an insert function
+// TODO: Add X, Y positions and
+// write FileBuffer::move(int x, int y)
+
+// moves the cursor to absolute column x on line y (0-based)
+bool FileBuffer::move(qint64 x, qint64 y) {
+	if(!this->buffer || x < 0 || y < 0) return false;
+
+	const qint64 contentSize = this->currentBufferSize > 0
+		? static_cast<qint64>(this->currentBufferSize - 1) : 0;
+
+	// find the start of line y
+	qint64 lineStart = 0;
+	qint64 line = 0;
+	for(qint64 i = 0; i < contentSize; ++i) {
+		if(line == y) break;
+		if(this->buffer[i] == '\n') {
+			++line;
+			lineStart = i + 1;
+		}
+	}
+	if(line != y) return false;
+
+	// find the end of that line (newline or end of content)
+	qint64 lineEnd = lineStart;
+	while(lineEnd < contentSize && this->buffer[lineEnd] != '\n')
+		++lineEnd;
+
+	// clamp the column to the line length, like a normal editor
+	const qint64 lineLength = lineEnd - lineStart;
+	const qint64 targetX = (x < lineLength) ? x : lineLength;
+
+	this->position = lineStart + targetX;
+	emit positionChanged();
+	return true;
+}
+
+qint64 FileBuffer::getY() {
+	if(!this->buffer) return 0;
+	qint64 y = 0;
+	for(qint64 i = 0; i < this->position; ++i)
+		if(this->buffer[i] == '\n') ++y;
+	return y;
+}
+
+// gets the current X position
+qint64 FileBuffer::getX() {
+	if(!this->buffer || this->position <= 0) return 0;
+
+	qint64 start = 0;
+	for(qint64 i = this->position - 1; i >= 0; --i) {
+		if(this->buffer[i] == '\n') {
+			start = i + 1;
+			break;
+		}
+	}
+	return this->position - start;
+}
 
 bool FileBuffer::removeChar() {
 	if(!this->position || !this->buffer || !this->currentBufferSize)
@@ -92,41 +149,35 @@ bool FileBuffer::write(const QString& text) {
 	return true;
 }
 
-const char *FileBuffer::getConstPath() {
-	// keep the UTF-8 encoding alive for the returned pointer
-	static thread_local QByteArray pathUtf8;
-	pathUtf8 = this->selfFilePath.toUtf8();
-	return pathUtf8.constData();
-}
-
-// writes the contents of this->buffer to file
+// writes the contents of this->buffer to file atomically
 bool FileBuffer::flush() {
-	// cant write if read only
-	if(this->readOnly || !this->currentFilePtr) return false;
+	// cant write if read only, or nothing has been loaded into the buffer
+	if(this->readOnly) return false;
+	if(!this->buffer || this->currentBufferSize == 0) return false;
+	if(this->selfFilePath.isEmpty()) return false;
 
-	// get selfFilePath as const char*
-	const char *path = getConstPath();
-	if(!path || *path == 0)
-		return false;
-	fclose(this->currentFilePtr);
-	this->currentFilePtr = nullptr;
+	if(this->currentFilePtr) {
+		this->currentFilePtr->close();
+		delete this->currentFilePtr;
+		this->currentFilePtr = nullptr;
+	}
 
-	// remove the file, so we're writing fresh data
-	remove(path);
-
-	// re-open then write buffer data
-	this->currentFilePtr = fopen(path, "w+b");
-	if(!this->currentFilePtr)
+	// write to a temp file and atomically replace the original
+	QSaveFile file(this->selfFilePath);
+	if(!file.open(QIODevice::WriteOnly))
 		return false;
 	// don't write the trailing NUL terminator
-	size_t writeLen = (this->buffer && this->currentBufferSize > 0)
-		? this->currentBufferSize - 1 : 0;
-	if(writeLen > 0
-		&& fwrite(this->buffer, 1, writeLen, this->currentFilePtr) != writeLen)
+	const qint64 writeLen = static_cast<qint64>(this->currentBufferSize - 1);
+	if(writeLen > 0 && file.write(this->buffer, writeLen) != writeLen) {
+		file.cancelWriting();
 		return false;
-	if(fflush(this->currentFilePtr) != 0)
+	}
+	const bool committed = file.commit();
+
+	// reopen so the buffer is still usable after flushing
+	if(!open(this->selfFilePath))
 		return false;
-	if(!getFileSize())
+	if(!committed)
 		return false;
 
 	emit positionChanged();
@@ -137,30 +188,25 @@ bool FileBuffer::flush() {
 // reads the current contents of the opened file.
 // WARNING: destroys any non-written data in the buffer
 bool FileBuffer::read() {
-	if(!this->currentFilePtr) return false;
+	if(!this->currentFilePtr || !this->currentFilePtr->isOpen()) return false;
+	if(!this->currentFilePtr->seek(0)) return false;
 
-	// read file data and free old buffer
-	if(!getFileSize()) return false;
+	const QByteArray bytes = this->currentFilePtr->readAll();
+	if(this->currentFilePtr->error() != QFileDevice::NoError)
+		return false;
 
-	char *data = (char*)calloc(this->currentFileSize + 1, 1);
+	const size_t size = static_cast<size_t>(bytes.size());
+	char *data = (char*)calloc(size + 1, 1);
 	if(!data) return false;
-
-	if(fseek(this->currentFilePtr, 0, SEEK_SET) != 0) {
-		free(data);
-		return false;
-	}
-	size_t readLen = fread(data, 1, this->currentFileSize, this->currentFilePtr);
-	if(readLen != this->currentFileSize) {
-		free(data);
-		return false;
-	}
-	data[this->currentFileSize] = '\0';
+	memcpy(data, bytes.constData(), size);
+	data[size] = '\0';
 
 	if(this->buffer)
 		free(this->buffer);
 
 	this->buffer = data;
-	this->currentBufferSize = this->currentFileSize + 1;
+	this->currentFileSize = size;
+	this->currentBufferSize = size + 1;
 	this->position = 0;
 
 	emit contentsChanged();
@@ -168,50 +214,33 @@ bool FileBuffer::read() {
 	return true;
 }
 
-bool FileBuffer::getFileSize() {
-	if(!this->currentFilePtr) return false;
-	if(fseek(this->currentFilePtr, 0, SEEK_END) != 0)
-		return false;
-	long size = ftell(this->currentFilePtr);
-	if(size < 0)
-		return false;
-	this->currentFileSize = static_cast<size_t>(size);
-	rewind(this->currentFilePtr);
-	return true;
-}
-
 // attempts to open a new file buffer at path
-bool FileBuffer::open(const char *path) {
+bool FileBuffer::open(const QString& path) {
 	// validate path
-	if(!path || *path == '\0')
+	if(path.isEmpty())
 		return false;
 
+	QFile *f = new QFile(path);
 	bool readOnly = false;
-	FILE *f = fopen(path, "r+b");
-	if(!f) {
+	if(!f->open(QIODevice::ReadWrite)) {
 		// unable to open read-write, try just read
-		f = fopen(path, "rb");
-		if(!f)
+		if(!f->open(QIODevice::ReadOnly)) {
+			delete f;
 			return false;
+		}
 		readOnly = true;
 	}
 	// opened successfully, swap out pointers
-	if(this->currentFilePtr)
-		fclose(this->currentFilePtr);
+	if(this->currentFilePtr) {
+		this->currentFilePtr->close();
+		delete this->currentFilePtr;
+	}
 	this->currentFilePtr = f;
 	this->readOnly = readOnly;
+	this->currentFileSize = static_cast<size_t>(f->size());
 
-	if(this->buffer) {
-		free(this->buffer);
-		this->buffer = nullptr;
-	}
-	this->currentBufferSize = 0;
-	this->position = 0;
-
-	// get file size and reset seek pos
-	getFileSize();
-
-	emit contentsChanged();
+	// keep the in-memory buffer intact: read() replaces it explicitly,
+	// and save-as flows set filePath then flush without reloading.
 	return true;
 }
 
@@ -222,14 +251,9 @@ void FileBuffer::setFilePath(const QString& path) {
 		if(url.isLocalFile())
 			localPath = url.toLocalFile();
 	}
-	localPath = QDir::toNativeSeparators(localPath);
 	this->selfFilePath = localPath;
 
-	// convert QString to const char*
-	QByteArray pathUtf8 = localPath.toUtf8();
-	const char *pathPtr = pathUtf8.constData();
-
-	this->open(pathPtr);
+	this->open(localPath);
 
 	emit filePathChanged();
 }
@@ -248,8 +272,10 @@ bool FileBuffer::seek(int offset) {
 }
 
 FileBuffer::~FileBuffer() {
-	if(this->currentFilePtr)
-		fclose(this->currentFilePtr);
+	if(this->currentFilePtr) {
+		this->currentFilePtr->close();
+		delete this->currentFilePtr;
+	}
 	if(this->buffer)
 		free(this->buffer);
 }

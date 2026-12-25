@@ -14,33 +14,58 @@ Rectangle {
 	RowLayout {
 		Text {
 			id: openText
-
 			Layout.fillHeight: true
 
 			font.pixelSize: 12
 			text: "Open ... |"
 			color: "white"
 
-			MouseArea { 
+			MouseArea {
 				anchors.fill: parent
 				hoverEnabled: true
+				cursorShape: Qt.PointingHandCursor
 				enabled: true
 
 				onClicked: {
-					openFileDialog.open()	
+					openFileDialog.open()
 				}
 			}
+		}
+		Text {
+			id: saveText
+			Layout.fillHeight: true
 
-			FileDialog {
-				id: openFileDialog
-				title: "Open a text file"
+			font.pixelSize: 12
+			text: "Save ... |"
+			color: "white"
+			MouseArea {
+				anchors.fill: parent
+				hoverEnabled: true
+				cursorShape: Qt.PointingHandCursor
+				enabled: true
 
-				onAccepted: {
-					bufferCtl.filePath = selectedFile.toString()
-					if(!bufferCtl.read()) {
-						console.log("File path " + selectedFile + " unreadable?")
-					}
+				onClicked: {
+					if(bufferCtl.fileOpen())
+						bufferCtl.flush()
+					else saveFileDialog.open()
 				}
+			}
+		}
+		Text {
+			id: saveAsText
+			Layout.fillHeight: true
+
+			font.pixelSize: 12
+			text: "Save As ... |"
+			color: "white"
+
+			MouseArea {
+				anchors.fill: parent
+				hoverEnabled: true
+				cursorShape: Qt.PointingHandCursor
+				enabled: true
+
+				onClicked: saveFileDialog.open()
 			}
 		}
 	}

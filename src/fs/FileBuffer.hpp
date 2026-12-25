@@ -1,8 +1,8 @@
 #pragma once
 #include <QObject>
 #include <QString>
-#include <stdio.h>
-#include <stdint.h>
+
+class QFile;
 
 #ifndef __cplusplus
 
@@ -15,7 +15,7 @@ class FileBuffer : public QObject {
 	Q_PROPERTY(qint64 pos READ getPosition NOTIFY positionChanged)
 private:
 	QString selfFilePath = "";
-	FILE *currentFilePtr = nullptr;
+	QFile *currentFilePtr = nullptr;
 
 	qint64 position = 0;
 	size_t currentFileSize = 0;
@@ -24,10 +24,9 @@ private:
 	char *buffer = nullptr;
 	size_t currentBufferSize = 0;
 
-	bool open(const char *path);
-	bool getFileSize();
-	const char *getConstPath();
-public:
+	bool open(const QString& path);
+
+	public:
 	explicit FileBuffer(QObject *parent = nullptr) : QObject(parent) { }
 	~FileBuffer();
 
@@ -49,6 +48,11 @@ public:
 	Q_INVOKABLE bool write(const QString& text);
 	Q_INVOKABLE bool insert(const QString& text);
 	Q_INVOKABLE bool removeChar();
+	Q_INVOKABLE qint64 getX();
+	Q_INVOKABLE qint64 getY();
+	Q_INVOKABLE bool move(qint64 x, qint64 y);
+	Q_INVOKABLE bool fileOpen() const { return (this->currentFilePtr != 0); }
+
 signals:
 	void positionChanged();
 	void contentsChanged();
