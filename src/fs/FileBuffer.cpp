@@ -20,9 +20,13 @@ bool FileBuffer::removeChar() {
 	}
 	free(this->buffer);
 	this->buffer = newBuffer;
+	this->currentBufferSize--;
 	this->position--;
 
+	// contents first: updating text resets TextEdit.cursorPosition,
+	// so positionChanged must fire afterwards to restore it
 	emit contentsChanged();
+	emit positionChanged();
 	return true;
 }
 
@@ -56,6 +60,7 @@ bool FileBuffer::insert(const QString& text) {
 	this->position += len;
 
 	emit contentsChanged();
+	emit positionChanged();
 	return true;
 }
 bool FileBuffer::write(const QString& text) {
@@ -83,6 +88,7 @@ bool FileBuffer::write(const QString& text) {
 	this->buffer[this->currentBufferSize - 1] = '\0';
 
 	emit contentsChanged();
+	emit positionChanged();
 	return true;
 }
 
@@ -123,6 +129,7 @@ bool FileBuffer::flush() {
 	if(!getFileSize())
 		return false;
 
+	emit positionChanged();
 	emit contentsChanged();
 	return true;
 }
@@ -157,6 +164,7 @@ bool FileBuffer::read() {
 	this->position = 0;
 
 	emit contentsChanged();
+	emit positionChanged();
 	return true;
 }
 
@@ -227,16 +235,15 @@ void FileBuffer::setFilePath(const QString& path) {
 }
 
 bool FileBuffer::seek(int offset) {
-	// random C++ bullshit go I guess
-	const int64_t newPos = static_cast<int64_t>(this->position)
-		+ static_cast<int64_t>(offset);
-	const int64_t endPos = (this->buffer && this->currentBufferSize > 0)
-		? static_cast<int64_t>(this->currentBufferSize - 1)
-		: static_cast<int64_t>(this->currentFileSize);
+	const qint64 newPos = this->position + offset;
+	const qint64 endPos = (this->buffer && this->currentBufferSize > 0)
+		? static_cast<qint64>(this->currentBufferSize - 1)
+		: static_cast<qint64>(this->currentFileSize);
 
 	if(newPos < 0 || newPos > endPos) return false;
 
-	this->position = static_cast<size_t>(newPos);
+	this->position = newPos;
+	emit positionChanged();
 	return true;
 }
 

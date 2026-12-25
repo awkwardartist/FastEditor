@@ -12,11 +12,12 @@ class FileBuffer : public QObject {
 	Q_OBJECT
 	Q_PROPERTY(QString filePath READ filePath WRITE setFilePath NOTIFY filePathChanged)
 	Q_PROPERTY(QString contents READ contents NOTIFY contentsChanged)
+	Q_PROPERTY(qint64 pos READ getPosition NOTIFY positionChanged)
 private:
 	QString selfFilePath = "";
 	FILE *currentFilePtr = nullptr;
 
-	size_t position = 0;
+	qint64 position = 0;
 	size_t currentFileSize = 0;
 	bool readOnly = false;
 
@@ -38,6 +39,9 @@ public:
 		return (buffer != 0) ? QString(buffer) : QString("");
 	}
 
+	// QML exposes this as a JS number
+	qint64 getPosition() const { return this->position; }
+
 	// buffer manipulation functions (exposed to QML)
 	Q_INVOKABLE bool seek(int offset);
 	Q_INVOKABLE bool read();
@@ -46,6 +50,7 @@ public:
 	Q_INVOKABLE bool insert(const QString& text);
 	Q_INVOKABLE bool removeChar();
 signals:
+	void positionChanged();
 	void contentsChanged();
 	void filePathChanged();
 };
