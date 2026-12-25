@@ -46,7 +46,10 @@ endif()
 qt_add_executable(FastEditor
     ${APP_CPP}
 )
-
+# removes the pesky background console
+if(WIN32)
+	set_target_properties(FastEditor PROPERTIES WIN32_EXECUTABLE TRUE)
+endif()
 qt_add_qml_module(FastEditor
     URI FastEditor
     VERSION 1.0
