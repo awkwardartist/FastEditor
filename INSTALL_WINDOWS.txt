@@ -1,0 +1,19 @@
+## Installing FastEditor on Windows
+
+**Requirements:** 64-bit Windows 10 or 11, and an internet connection for the first build.
+
+1. Download or clone the FastEditor source. A short path such as `C:\dev\FastEditor` works best.
+2. Open a terminal in that folder and run:
+	```
+	.\build-windows.cmd
+	```
+3. Approve the administrator prompt if one appears. The first build downloads the dependencies, so it can take a while.
+4. If you're asked to reboot, do so and run the command again.
+5. When it finishes, run `FastEditor.exe` from the path shown under `Built:`.
+
+### Installing on another PC
+
+1. Copy `dist\FastEditor-windows-x64.zip` to the PC.
+2. Extract it to any folder.
+3. If `vc_redist.x64.exe` is in the folder, run it once.
+4. Run `FastEditor.exe`.

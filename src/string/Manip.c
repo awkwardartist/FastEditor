@@ -14,7 +14,6 @@ char *strPop(char *s, char *out, size_t at) {
 
 	char *newBuffer = calloc(len, 1); // len-1 chars plus '\0'
 	if (!newBuffer) return NULL;
-
 	if (out) *out = s[at];
 
 	for (size_t i = 0, j = 0; i < len; ++i) {
@@ -22,29 +21,6 @@ char *strPop(char *s, char *out, size_t at) {
 	}
 	return newBuffer;
 }
-/*
-char *strPop(char *s, char *out, size_t at) {
-	if(!s) return NULL;
-
-	size_t len = strlen(s);
-	if(!s || len <= 0 || at >= len) return NULL;
-
-	char *newBuffer = calloc(1, len);
-	if(!newBuffer) return NULL;
-
-	// now fill newBuffer
-	if(out) *out = '\0';
-	for(size_t i = 0, j = 0; s[i]; ++i) {
-		if(i == at) {
-			if(out) *out = s[i];
-			continue; // skip "at"
-		}
-		newBuffer[j++] = s[i];
-	}
-	return newBuffer;
-}
-*/
-
 
 char *strWrite(char *s, const char *toWrite, size_t count, size_t at) {
 	size_t s_size = 0;
@@ -80,14 +56,15 @@ char *strInsert(char *s, const char *toInsert, size_t count, size_t at) {
 
 	// allocate new buffer and insert
 	char *newStr = calloc(total, 1);
+	char *ptr = newStr;
 	if(!newStr) return NULL;
 
 	// copy up until current position
 	for(size_t i = 0; i < at; ++i)
-		newStr[i] = s[i];
+		*ptr++ = s[i];
 	// now copy in toInsert starting at "at"
-	for(size_t i = 0, j = at; i < ins_len; ++i, ++j)
-		newStr[j] = toInsert[i];
+	for(size_t i = 0; i < ins_len; ++i)
+		*ptr++ = toInsert[i];
 	// get the rest starting after toInsert
 	for(size_t i = at + ins_len, j = at; j < s_len && i < total; ++j, ++i)
 		newStr[i] = s[j];

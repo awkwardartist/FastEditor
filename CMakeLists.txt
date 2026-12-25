@@ -53,7 +53,7 @@ qt_add_qml_module(FastEditor
     QML_FILES
         ${APP_QML}
 )
-
+target_include_directories(FastEditor PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(FastEditor
     PRIVATE Qt6::Quick
 )
