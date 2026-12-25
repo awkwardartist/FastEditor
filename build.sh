@@ -143,22 +143,37 @@ while IFS= read -r -d '' file; do
 	patchelf --set-rpath "\$ORIGIN/$rel" "$file"
 done < <(find "$STAGE/plugins" "$STAGE/qml" -type f -name '*.so*' -print0)
 
-# --- installer ---------------------------------------------------------------
+# --- installer and uninstaller ------------------------------------------------
 cat > "$STAGE/install.sh" <<'EOF'
 #!/usr/bin/env bash
-# Installs FastEditor to ~/.local, or to $PREFIX if set.
+# Installs FastEditor to ~/.local, or to $PREFIX if set. Deletes nothing.
 set -euo pipefail
 SRC="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 PREFIX="$(realpath -m "${PREFIX:-$HOME/.local}")"
 DEST="$PREFIX/lib/FastEditor"
-mkdir -p "$PREFIX/bin" "$PREFIX/share/applications"
-if [[ ! "$SRC" -ef "$DEST" ]]; then
-	rm -rf "$DEST"
-	mkdir -p "$DEST"
-	cp -a "$SRC/." "$DEST/"
+LINK="$PREFIX/bin/FastEditor"
+ENTRY="$PREFIX/share/applications/FastEditor.desktop"
+
+# Refuse to overwrite a command or menu entry this installer did not create.
+if [[ -e "$LINK" || -L "$LINK" ]] && [[ "$(readlink "$LINK")" != "$DEST/FastEditor" ]]; then
+	echo "error: $LINK already exists and is not from this installer" >&2
+	exit 1
 fi
-ln -sfn "$DEST/FastEditor" "$PREFIX/bin/FastEditor"
-cat > "$PREFIX/share/applications/FastEditor.desktop" <<DESKTOP
+if [[ -e "$ENTRY" ]] && ! grep -qxF "Exec=\"$DEST/FastEditor\"" "$ENTRY"; then
+	echo "error: $ENTRY already exists and is not from this installer" >&2
+	exit 1
+fi
+
+mkdir -p "$DEST" "$PREFIX/bin" "$PREFIX/share/applications"
+if [[ ! "$SRC" -ef "$DEST" ]]; then
+	# Record first, so a partial install can be uninstalled. Reinstalls add to the record.
+	cat "$SRC/bundle-files.txt" >> "$DEST/installed-files.txt"
+	cat "$SRC/bundle-dirs.txt" >> "$DEST/installed-dirs.txt"
+	while IFS= read -r d; do mkdir -p "$DEST/$d"; done < "$SRC/bundle-dirs.txt"
+	while IFS= read -r f; do cp -a --remove-destination "$SRC/$f" "$DEST/$f"; done < "$SRC/bundle-files.txt"
+fi
+ln -sfn "$DEST/FastEditor" "$LINK"
+cat > "$ENTRY" <<DESKTOP
 [Desktop Entry]
 Type=Application
 Name=FastEditor
@@ -166,9 +181,44 @@ Exec="$DEST/FastEditor"
 Terminal=false
 Categories=Development;TextEditor;
 DESKTOP
-echo "Installed. Run: $PREFIX/bin/FastEditor"
+echo "Installed. Run: $LINK"
+echo "Uninstall: $DEST/uninstall.sh"
 EOF
-chmod +x "$STAGE/install.sh"
+
+cat > "$STAGE/uninstall.sh" <<'EOF'
+#!/usr/bin/env bash
+# Removes only what install.sh recorded. Set $PREFIX if you installed with one
+# and are not running the installed copy of this script.
+set -euo pipefail
+SRC="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+if [[ "$SRC" == */lib/FastEditor && -f "$SRC/installed-files.txt" ]]; then
+	DEST="$SRC"
+else
+	DEST="$(realpath -m "${PREFIX:-$HOME/.local}")/lib/FastEditor"
+fi
+PREFIX="${DEST%/lib/FastEditor}"
+if [[ ! -f "$DEST/installed-files.txt" ]]; then
+	echo "Nothing to uninstall: no install record in $DEST" >&2
+	exit 1
+fi
+
+LINK="$PREFIX/bin/FastEditor"
+ENTRY="$PREFIX/share/applications/FastEditor.desktop"
+if [[ -L "$LINK" && "$(readlink "$LINK")" == "$DEST/FastEditor" ]]; then rm -- "$LINK"; fi
+if [[ -f "$ENTRY" ]] && grep -qxF "Exec=\"$DEST/FastEditor\"" "$ENTRY"; then rm -- "$ENTRY"; fi
+
+while IFS= read -r f; do rm -f -- "$DEST/$f"; done < "$DEST/installed-files.txt"
+# rmdir only removes empty folders, so anything you added stays.
+sort -ru "$DEST/installed-dirs.txt" | while IFS= read -r d; do rmdir -- "$DEST/$d" 2>/dev/null || true; done
+rm -- "$DEST/installed-files.txt" "$DEST/installed-dirs.txt"
+rmdir -- "$DEST" 2>/dev/null || echo "Kept $DEST: it has files the installer did not put there."
+echo "FastEditor uninstalled."
+EOF
+chmod +x "$STAGE/install.sh" "$STAGE/uninstall.sh"
+
+# The exact contents of this release; the installer copies nothing else.
+touch "$STAGE/bundle-files.txt" "$STAGE/bundle-dirs.txt"
+(cd "$STAGE" && find . ! -type d > bundle-files.txt && find . -mindepth 1 -type d > bundle-dirs.txt)
 
 # --- package -----------------------------------------------------------------
 ARCHIVE="$DIST_DIR/$STAGE_NAME.tar.gz"
