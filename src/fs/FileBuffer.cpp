@@ -180,6 +180,7 @@ Q_INVOKABLE bool FileBuffer::insert(const QString& text) {
 	// replace this->buffer with newBuffer and return
 	this->position += len;
 	this->currentBufferSize += len;
+	this->currentFileSize = this->currentBufferSize - 1;
 	if(this->buffer)
 		free(this->buffer);
 	this->buffer = (char*)newBuffer;
@@ -201,7 +202,7 @@ Q_INVOKABLE bool FileBuffer::write(const QString& text) {
 	if(textUtf8.isEmpty()) return false;
 
 	const size_t len = static_cast<size_t>(textUtf8.size());
-	const char *rawText = (const char*)text.constData();
+	const char *rawText = (const char*)textUtf8.constData();
 	if(!rawText) return false;
 
 	// attempt to write to buffer
@@ -212,7 +213,8 @@ Q_INVOKABLE bool FileBuffer::write(const QString& text) {
 	if(this->buffer)
 		free(this->buffer);
 	this->position += len;
-	this->currentBufferSize += len;
+	this->currentBufferSize = strlen(newBuffer) + 1;
+	this->currentFileSize = this->currentBufferSize - 1;
 	this->buffer = newBuffer;
 	emit contentsChanged();
 	emit positionChanged();
