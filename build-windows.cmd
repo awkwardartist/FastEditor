@@ -2,20 +2,18 @@
 cd /d "%~dp0"
 rem Usage: build-windows.cmd [QtDir] [-QtModules a,b] [-DepsOnly]
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0build-windows.ps1" %*
+set "RESULT=%errorlevel%"
+if not "%RESULT%"=="0" goto failed
 
 set "EXE=%~dp0dist\windows\bin\FastEditor.exe"
-set "LNK=%USERPROFILE%\Desktop\FastEditor.lnk"
-if exist "%EXE%" (
-    powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:LNK); $s.TargetPath=$env:EXE; $s.Save()"
-) else (
-    echo Build failed, EXE not found
-    :exeLoop
-    timeout /t 1 /nobreak >nul
-    goto exeLoop
-)
-if errorlevel 1 (
-    :errLoop
-    timeout /t 1 /nobreak >nul
-    goto errLoop
-    exit /b 1
-)
+if not exist "%EXE%" goto done
+powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'FastEditor.lnk')); $s.TargetPath=$env:EXE; $s.Save()"
+if errorlevel 1 goto failed
+
+:done
+exit /b 0
+
+:failed
+echo Build failed, see the messages above.
+pause
+exit /b 1

@@ -52,12 +52,20 @@ if (-not $exe) { throw "FastEditor.exe not found in $DistDir" }
 $windeployqt = Join-Path $QtDir "bin\windeployqt.exe"
 if (-not (Test-Path $windeployqt)) { throw "windeployqt.exe not found in $QtDir\bin" }
 $deployMode = if ($BuildType -eq "Debug") { "--debug" } else { "--release" }
-& $windeployqt $deployMode --qmldir (Join-Path $Root "src") --compiler-runtime $exe.FullName
+& $windeployqt $deployMode --qmldir (Join-Path $Root "src") --no-compiler-runtime $exe.FullName
 if ($LASTEXITCODE -ne 0) { throw "windeployqt failed" }
+
+# Ship the Visual C++ runtime next to the exe, so the app runs on PCs without the redistributable.
+if ($BuildType -ne "Debug") {
+	$crt = Join-Path $env:VCToolsRedistDir "x64\Microsoft.VC*.CRT\*.dll"
+	if (-not (Test-Path $crt)) { throw "Visual C++ runtime DLLs not found: $crt" }
+	Copy-Item -Path $crt -Destination $exe.DirectoryName -Force
+}
 
 $zip = Join-Path $Root "dist\FastEditor-windows-x64.zip"
 if (Test-Path $zip) { Remove-Item -Force $zip }
-Compress-Archive -Path (Join-Path $exe.DirectoryName "*") -DestinationPath $zip -Force
+# Zip the whole install tree: bin\qt.conf can point to qml and plugins folders outside bin.
+Compress-Archive -Path (Join-Path $DistDir "*") -DestinationPath $zip -Force
 
 Write-Host ""
 Write-Host "Built:"
