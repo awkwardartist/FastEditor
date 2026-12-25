@@ -69,10 +69,14 @@ install(TARGETS FastEditor
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
 
-qt_generate_deploy_qml_app_script(
-    TARGET FastEditor
-    OUTPUT_SCRIPT deploy_script
-    NO_UNSUPPORTED_PLATFORM_ERROR
-)
+# Qt's install-time deployment handles Windows/macOS. On Linux the build
+# script bundles Qt libraries/plugins/QML modules into a portable folder.
+if(WIN32 OR APPLE)
+    qt_generate_deploy_qml_app_script(
+        TARGET FastEditor
+        OUTPUT_SCRIPT deploy_script
+        NO_UNSUPPORTED_PLATFORM_ERROR
+    )
 
-install(SCRIPT ${deploy_script})
+    install(SCRIPT ${deploy_script})
+endif()

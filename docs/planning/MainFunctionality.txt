@@ -1,5 +1,0 @@
-
-So I'll probably have all of the user input and graphical display handled by the QML,
-then the buffer/file control are going to be in the C. The C++ will bridge the gap.
-
-

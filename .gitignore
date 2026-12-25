@@ -1,23 +1,47 @@
+# Build output
 /build/
-build
-build/
+/build-*/
+/cmake-build-*/
 /dist/
-dist
-dist/
+/out/
 
 # CMake generated files
 CMakeCache.txt
 CMakeUserPresets.json
 CMakeFiles/
 cmake_install.cmake
+CTestTestfile.cmake
 Makefile
 compile_commands.json
+*.cmake.stamp
 
-# Qt Creator / IDE files
+# Qt generated files
+.qmake.stash
+moc_*.cpp
+moc_*.h
+qrc_*.cpp
+ui_*.h
+*.qmlc
+*.jsc
+.qmlcache/
+*.qmltypes
+.qmlls.ini
+.qmake.cache
+
+# IDE / editor files
 *.user
 *.user.*
+*.autosave
 .idea/
 .vscode/
+.qtcreator/
+*.kdev4
+
+# OS cruft
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini
 
 # Compiled binaries and libraries
 *.o
@@ -25,6 +49,15 @@ compile_commands.json
 *.a
 *.lib
 *.so
+*.so.*
 *.dll
 *.dylib
 *.exe
+*.pdb
+*.ilk
+*.exp
+
+# Python / tooling caches
+__pycache__/
+*.pyc
+.cache/
