@@ -51,6 +51,7 @@ Window {
 
 			Flickable {
 				anchors.fill: parent
+				height: parent.height
 				contentWidth: width
 				contentHeight: bufferText.implicitHeight
 				clip: true
@@ -60,6 +61,7 @@ Window {
 					anchors.fill: parent
 					anchors.bottom: parent.bottom
 					anchors.leftMargin: 4
+					height: parent.height
 
 					focus: true
 					cursorPosition: bufferCtl.pos
@@ -77,6 +79,7 @@ Window {
 						onTapped: (eventPoint) => {
 							// seek bufferctl position on clicks
 							const clicked = bufferText.positionAt(eventPoint.position.x, eventPoint.position.y)
+							console.log("clicked: " + clicked)
 							if(clicked >= 0)
 								bufferCtl.seek(clicked - bufferCtl.pos)
 							bufferText.focus = true

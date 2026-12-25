@@ -13,6 +13,19 @@
 // TODO: Add X, Y positions and
 // write FileBuffer::move(int x, int y)
 
+// returns the total number of lines in
+// the current buffer
+qint64 FileBuffer::countLines() {
+	qint64 y = 0;
+	if(!this->buffer || !this->currentBufferSize) return y;
+
+	// count number of new lines
+	++y;
+	for(size_t i = 0; i < this->currentBufferSize; ++i)
+		if(this->buffer[i] == '\n') ++y;
+	// return line count
+	return y;
+}
 // moves the cursor to absolute column x on line y (0-based)
 bool FileBuffer::move(qint64 x, qint64 y) {
 	if(!this->buffer || x < 0 || y < 0) return false;
@@ -128,6 +141,15 @@ QString FileBuffer::clipboardText() const {
 	return QGuiApplication::clipboard()->text();
 }
 
+bool FileBuffer::insert(qint64 at, const QString& text) {
+	if(at >= this->currentBufferSize) return false;
+	else if(at < 0) return false;
+
+	// set position and insert into buffer
+	this->position = at;
+	return this->insert(text);
+}
+
 // inserts text at the current position
 bool FileBuffer::insert(const QString& text) {
 	if(!this->buffer) return this->write(text);
@@ -161,6 +183,16 @@ bool FileBuffer::insert(const QString& text) {
 	emit positionChanged();
 	return true;
 }
+
+bool FileBuffer::write(qint64 at, const QString& text) {
+	if(at >= this->currentBufferSize) return false;
+	else if(at < 0) return false;
+
+	// set position and write text to buffer
+	this->position = at;
+	return this->write(text);
+}
+
 bool FileBuffer::write(const QString& text) {
 	QByteArray textUtf8 = text.toUtf8();
 	if(textUtf8.isEmpty()) return false;

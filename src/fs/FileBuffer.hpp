@@ -51,11 +51,13 @@ private:
 	}
 
 	// buffer manipulation functions (exposed to QML)
-	Q_INVOKABLE bool seek(int offset);
-	Q_INVOKABLE bool read();
-	Q_INVOKABLE bool flush();
-	Q_INVOKABLE bool write(const QString& text);
-	Q_INVOKABLE bool insert(const QString& text);
+	Q_INVOKABLE bool seek(int offset);							// moves the current position by "offset" if in bounds
+	Q_INVOKABLE bool read();									// reads current file contents into buffer
+	Q_INVOKABLE bool flush();									// writes current buffer contents into currently open file
+	Q_INVOKABLE bool write(const QString& text);				// writes "text" to the buffer at current position
+	Q_INVOKABLE bool write(qint64 at, const QString& text);		// seeks to "at" then writes "text" to buffer
+	Q_INVOKABLE bool insert(const QString& text);				// inserts "text" into the buffer at current position
+	Q_INVOKABLE bool insert(qint64 at, const QString& text);	// inserts "text" into the buffer at "at" position
 	Q_INVOKABLE bool removeChar();
 	Q_INVOKABLE bool removeRange(qint64 start, qint64 length);
 	Q_INVOKABLE void copyToClipboard(const QString& text);
@@ -64,6 +66,7 @@ private:
 	Q_INVOKABLE qint64 getY();
 	Q_INVOKABLE bool move(qint64 x, qint64 y);
 	Q_INVOKABLE bool fileOpen() const { return (this->currentFilePtr != 0); }
+	Q_INVOKABLE qint64 countLines();
 
 signals:
 	void positionChanged();
