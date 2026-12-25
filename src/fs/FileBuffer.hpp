@@ -1,0 +1,51 @@
+#pragma once
+#include <QObject>
+#include <QString>
+#include <stdio.h>
+#include <stdint.h>
+
+#ifndef __cplusplus
+
+#else
+
+class FileBuffer : public QObject {
+	Q_OBJECT
+	Q_PROPERTY(QString filePath READ filePath WRITE setFilePath NOTIFY filePathChanged)
+	Q_PROPERTY(QString contents READ contents NOTIFY contentsChanged)
+private:
+	QString selfFilePath = "";
+	FILE *currentFilePtr = nullptr;
+
+	size_t position = 0;
+	size_t currentFileSize = 0;
+	bool readOnly = false;
+
+	char *buffer = nullptr;
+	size_t currentBufferSize = 0;
+
+	bool open(const char *path);
+	bool getFileSize();
+	const char *getConstPath();
+public:
+	explicit FileBuffer(QObject *parent = nullptr) : QObject(parent) { }
+	~FileBuffer();
+
+	// file path property
+	QString filePath() const { return selfFilePath; }
+	void setFilePath(const QString& path);
+
+	QString contents() {
+		return (buffer != 0) ? QString(buffer) : QString("");
+	}
+
+	// buffer manipulation functions (exposed to QML)
+	Q_INVOKABLE bool seek(int offset);
+	Q_INVOKABLE bool read();
+	Q_INVOKABLE bool flush();
+	Q_INVOKABLE bool write(const QString& text);
+signals:
+	void contentsChanged();
+	void filePathChanged();
+};
+
+#endif
