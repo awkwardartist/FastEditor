@@ -8,7 +8,8 @@
 #include <QClipboard>
 #include <stdlib.h>
 #include <string.h>
-#include "FileBuffer.hpp"
+#include "string/String.h"
+#include "fs/FileBuffer.hpp"
 
 // TODO: Add X, Y positions and
 // write FileBuffer::move(int x, int y)
@@ -27,7 +28,7 @@ qint64 FileBuffer::countLines() {
 	return y;
 }
 // moves the cursor to absolute column x on line y (0-based)
-bool FileBuffer::move(qint64 x, qint64 y) {
+Q_INVOKABLE bool FileBuffer::move(qint64 x, qint64 y) {
 	if(!this->buffer || x < 0 || y < 0) return false;
 
 	const qint64 contentSize = this->currentBufferSize > 0
@@ -81,7 +82,7 @@ qint64 FileBuffer::getX() {
 	return this->position - start;
 }
 
-bool FileBuffer::removeChar() {
+Q_INVOKABLE bool FileBuffer::removeChar() {
 	if(!this->position || !this->buffer || !this->currentBufferSize)
 		return false;
 
@@ -103,7 +104,7 @@ bool FileBuffer::removeChar() {
 }
 
 // removes length bytes starting at start, in one move
-bool FileBuffer::removeRange(qint64 start, qint64 length) {
+Q_INVOKABLE bool FileBuffer::removeRange(qint64 start, qint64 length) {
 	if(!this->buffer || this->currentBufferSize == 0 || length <= 0)
 		return false;
 
@@ -133,7 +134,13 @@ bool FileBuffer::removeRange(qint64 start, qint64 length) {
 	return true;
 }
 
-void FileBuffer::copyToClipboard(const QString& text) {
+Q_INVOKABLE qint64 FileBuffer::getLastPosition() {
+	// if buffer is of size 0, return -1, otherwise
+	// return buffer size - 1
+	return (!this->currentBufferSize) ? 0 : this->currentBufferSize - 1;
+}
+
+Q_INVOKABLE void FileBuffer::copyToClipboard(const QString& text) {
 	QGuiApplication::clipboard()->setText(text);
 }
 
@@ -141,7 +148,7 @@ QString FileBuffer::clipboardText() const {
 	return QGuiApplication::clipboard()->text();
 }
 
-bool FileBuffer::insert(qint64 at, const QString& text) {
+Q_INVOKABLE bool FileBuffer::insert(qint64 at, const QString& text) {
 	if(at >= this->currentBufferSize) return false;
 	else if(at < 0) return false;
 
@@ -151,7 +158,8 @@ bool FileBuffer::insert(qint64 at, const QString& text) {
 }
 
 // inserts text at the current position
-bool FileBuffer::insert(const QString& text) {
+/*
+Q_INVOKABLE bool FileBuffer::insert(const QString& text) {
 	if(!this->buffer) return this->write(text);
 
 	QByteArray textUtf8 = text.toUtf8();
@@ -183,8 +191,35 @@ bool FileBuffer::insert(const QString& text) {
 	emit positionChanged();
 	return true;
 }
+*/
+Q_INVOKABLE bool FileBuffer::insert(const QString& text) {
+	// if buffer unallocated, do a raw write (which allocates)
+	if(!this->buffer) return this->write(text);
 
-bool FileBuffer::write(qint64 at, const QString& text) {
+	// convert text to const char*
+	QByteArray textUtf8 = text.toUtf8();
+	if(textUtf8.isEmpty()) return false;
+
+	const size_t len = static_cast<size_t>(textUtf8.size());
+	const size_t newSize = len + this->currentBufferSize;
+	const char *rawText = (const char*)textUtf8.constData();
+	if(!len || !newSize || !len || !newSize || !rawText) return false;
+
+	// now insert to buffer
+	char *newBuffer = strInsert(this->buffer, rawText, len, this->position);
+	if(!newBuffer) return newBuffer;
+
+	// replace this->buffer with newBuffer and return
+	this->position += len;
+	this->currentBufferSize += len;
+	if(this->buffer)
+		free(this->buffer);
+	this->buffer = (char*)newBuffer;
+	emit contentsChanged();
+	emit positionChanged();
+	return true;
+}
+Q_INVOKABLE bool FileBuffer::write(qint64 at, const QString& text) {
 	if(at >= this->currentBufferSize) return false;
 	else if(at < 0) return false;
 
@@ -193,7 +228,8 @@ bool FileBuffer::write(qint64 at, const QString& text) {
 	return this->write(text);
 }
 
-bool FileBuffer::write(const QString& text) {
+/*
+Q_INVOKABLE bool FileBuffer::write(const QString& text) {
 	QByteArray textUtf8 = text.toUtf8();
 	if(textUtf8.isEmpty()) return false;
 
@@ -221,9 +257,32 @@ bool FileBuffer::write(const QString& text) {
 	emit positionChanged();
 	return true;
 }
+*/
+Q_INVOKABLE bool FileBuffer::write(const QString& text) {
+	QByteArray textUtf8 = text.toUtf8();
+	if(textUtf8.isEmpty()) return false;
+
+	const size_t len = static_cast<size_t>(textUtf8.size());
+	const char *rawText = (const char*)text.constData();
+	if(!rawText) return false;
+
+	// attempt to write to buffer
+	char *newBuffer = strWrite(this->buffer, rawText, len, this->position);
+	if(!newBuffer)
+		return false;
+	// successfully wrote
+	if(this->buffer)
+		free(this->buffer);
+	this->position += len;
+	this->currentBufferSize += len;
+	this->buffer = newBuffer;
+	emit contentsChanged();
+	emit positionChanged();
+	return true;
+}
 
 // writes the contents of this->buffer to file atomically
-bool FileBuffer::flush() {
+Q_INVOKABLE bool FileBuffer::flush() {
 	// cant write if read only, or nothing has been loaded into the buffer
 	if(this->readOnly) return false;
 	if(!this->buffer || this->currentBufferSize == 0) return false;
@@ -260,7 +319,7 @@ bool FileBuffer::flush() {
 
 // reads the current contents of the opened file.
 // WARNING: destroys any non-written data in the buffer
-bool FileBuffer::read() {
+Q_INVOKABLE bool FileBuffer::read() {
 	if(!this->currentFilePtr || !this->currentFilePtr->isOpen()) return false;
 	if(!this->currentFilePtr->seek(0)) return false;
 
@@ -331,7 +390,7 @@ void FileBuffer::setFilePath(const QString& path) {
 	emit filePathChanged();
 }
 
-bool FileBuffer::seek(int offset) {
+Q_INVOKABLE bool FileBuffer::seek(int offset) {
 	const qint64 newPos = this->position + offset;
 	const qint64 endPos = (this->buffer && this->currentBufferSize > 0)
 		? static_cast<qint64>(this->currentBufferSize - 1)
