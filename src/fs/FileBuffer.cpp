@@ -4,6 +4,8 @@
 #include <QUrl>
 #include <QFile>
 #include <QSaveFile>
+#include <QGuiApplication>
+#include <QClipboard>
 #include <stdlib.h>
 #include <string.h>
 #include "FileBuffer.hpp"
@@ -85,6 +87,45 @@ bool FileBuffer::removeChar() {
 	emit contentsChanged();
 	emit positionChanged();
 	return true;
+}
+
+// removes length bytes starting at start, in one move
+bool FileBuffer::removeRange(qint64 start, qint64 length) {
+	if(!this->buffer || this->currentBufferSize == 0 || length <= 0)
+		return false;
+
+	const qint64 contentSize = static_cast<qint64>(this->currentBufferSize - 1);
+	if(start < 0 || start >= contentSize)
+		return false;
+	if(length > contentSize - start)
+		length = contentSize - start;
+
+	const qint64 tailStart = start + length;
+	const qint64 tailLength = contentSize - tailStart;
+	if(tailLength > 0)
+		memmove(&this->buffer[start], &this->buffer[tailStart], static_cast<size_t>(tailLength));
+
+	const qint64 newContentSize = contentSize - length;
+	this->buffer[newContentSize] = '\0';
+	this->currentBufferSize = static_cast<size_t>(newContentSize + 1);
+	this->currentFileSize = static_cast<size_t>(newContentSize);
+
+	if(this->position >= tailStart)
+		this->position -= length;
+	else if(this->position > start)
+		this->position = start;
+
+	emit contentsChanged();
+	emit positionChanged();
+	return true;
+}
+
+void FileBuffer::copyToClipboard(const QString& text) {
+	QGuiApplication::clipboard()->setText(text);
+}
+
+QString FileBuffer::clipboardText() const {
+	return QGuiApplication::clipboard()->text();
 }
 
 // inserts text at the current position

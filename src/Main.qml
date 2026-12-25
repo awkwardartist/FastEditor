@@ -8,7 +8,10 @@ Window {
 	width: 640
 	height: 480
 	visible: true
-	title: Application.name
+	title: (bufferCtl.filePath == "") ? "Fast Editor" : bufferCtl.filePath
+
+	color: "#1e1e1e"
+
 	FileDialog {
 		id: openFileDialog
 		title: "Open a text file"
@@ -34,13 +37,17 @@ Window {
 
 	ColumnLayout {
 		anchors.fill: parent
-
 		TitleBar { id: titleBar }
 
 		// the text input box
 		Rectangle {
+			id: textRect
 			Layout.fillWidth: true
 			Layout.fillHeight: true
+			gradient: Gradient {
+				GradientStop { position: 0.0; color: "#1f1f1f" }
+				GradientStop { position: 1.0; color: "#181818" }
+			}
 
 			Flickable {
 				anchors.fill: parent
@@ -51,59 +58,171 @@ Window {
 				TextEdit {
 					id: bufferText
 					anchors.fill: parent
+					anchors.bottom: parent.bottom
+					anchors.leftMargin: 4
 
-					// focused TextEdit gives us the blinking caret
 					focus: true
 					cursorPosition: bufferCtl.pos
+					selectByMouse: true
 
 					wrapMode: Text.WordWrap
 					font.pixelSize: 12
-					color: "black"
+					color: "#d4d4d4"
+					selectionColor: "#264f78"
+					selectedTextColor: "#ffffff"
 
 					text: bufferCtl.contents
+
+					TapHandler {
+						onTapped: (eventPoint) => {
+							// seek bufferctl position on clicks
+							const clicked = bufferText.positionAt(eventPoint.position.x, eventPoint.position.y)
+							if(clicked >= 0)
+								bufferCtl.seek(clicked - bufferCtl.pos)
+							bufferText.focus = true
+						}
+					}
+
+					// selection helpers
+					function hasSelection() {
+						return selectionStart !== selectionEnd
+					}
+					function selMin() { return Math.min(selectionStart, selectionEnd) }
+					function selMax() { return Math.max(selectionStart, selectionEnd) }
+
+					function deleteSelection() {
+						if(!hasSelection()) return false
+						const start = selMin()
+						const end = selMax()
+						bufferCtl.removeRange(start, end - start)
+						bufferCtl.pos = start
+						deselect()
+						return true
+					}
+
+					function insertText(t) {
+						deleteSelection()
+						bufferCtl.insert(t)
+						deselect()
+					}
+
+					function copySelection() {
+						if(!hasSelection()) return false
+						bufferCtl.copyToClipboard(selectedText)
+						return true
+					}
+
+					function cutSelection() {
+						if(!copySelection()) return false
+						deleteSelection()
+						return true
+					}
+
+					function pasteClipboard() {
+						const t = bufferCtl.clipboardText()
+						if(t.length === 0) return
+						insertText(t)
+					}
+
+					function selectionAnchor() {
+						if(!hasSelection()) return bufferCtl.pos
+						return (cursorPosition === selMin()) ? selMax() : selMin()
+					}
+
+					function syncPosToCursor() {
+						if(hasSelection() && bufferCtl.pos !== cursorPosition)
+							bufferCtl.pos = cursorPosition
+					}
+
+					function extendSelection(delta) {
+						const anchor = selectionAnchor()
+						syncPosToCursor()
+						bufferCtl.seek(delta)
+						const target = bufferCtl.pos
+						if(anchor === target) deselect()
+						else select(anchor, target)
+					}
+
+					function extendVertical(dir) {
+						const anchor = selectionAnchor()
+						syncPosToCursor()
+						bufferCtl.move(bufferCtl.getX(), bufferCtl.getY() + dir)
+						const target = bufferCtl.pos
+
+						if(anchor === target) deselect()
+						else select(anchor, target)
+						bufferText.focus = true
+					}
 
 					// key handling (pass to C++ backend)
 					Keys.onPressed: (event) => {
 						const mods = event.modifiers
+						const shift = mods & Qt.ShiftModifier
 						if(mods & Qt.ControlModifier) {
 							switch(event.key) {
-								// all CTRL + ... key events go here
 								case Qt.Key_S:
-									// save (or save as) file
-									if(bufferCtl.fileOpen() && !(mods & Qt.ShiftModifier))
+									if(bufferCtl.fileOpen() && !shift)
 										bufferCtl.flush()
 									else saveFileDialog.open()
 									break
 								case Qt.Key_O:
-									// open file
 									openFileDialog.open()
+									break
+								case Qt.Key_A:
+									selectAll()
+									bufferCtl.pos = cursorPosition
+									break
+								case Qt.Key_C:
+									copySelection()
+									break
+								case Qt.Key_X:
+									cutSelection()
+									break
+								case Qt.Key_V:
+									pasteClipboard()
 									break
 							}
 							event.accepted = true
 							return
 						}
 						switch(event.key) {
-							case Qt.Key_Return: bufferCtl.insert("\n"); break
-							case Qt.Key_Left: bufferCtl.seek(-1); break
-							case Qt.Key_Right: bufferCtl.seek(1); break
+							case Qt.Key_Return: insertText("\n"); break
+							case Qt.Key_Left:
+								if(hasSelection()) {
+									bufferCtl.pos = selMin()
+									deselect()
+								} else bufferCtl.seek(-1)
+								break
+							case Qt.Key_Right:
+								if(hasSelection()) {
+									bufferCtl.pos = selMax()
+									deselect()
+								} else bufferCtl.seek(1)
+								break
 							case Qt.Key_Down:
-								var x = bufferCtl.getX();
-								var y = bufferCtl.getY();
-								bufferCtl.move(x, y + 1)
+								if(hasSelection()) {
+									bufferCtl.pos = selMin()
+									deselect()
+								}
+								bufferCtl.move(bufferCtl.getX(), bufferCtl.getY() + 1)
 								break
 							case Qt.Key_Up:
-								var x = bufferCtl.getX();
-								var y = bufferCtl.getY();
-								bufferCtl.move(x, y - 1)
-								break
-							case Qt.Key_Backspace: bufferCtl.removeChar(); break
-							default:
-								if(event.text.length == 1) {
-									// update buffer
-									if(bufferCtl.insert(event.text)) {
-										console.log("Inserted: " + event.text)
-									}
+								if(hasSelection()) {
+									bufferCtl.pos = selMin()
+									deselect()
 								}
+								bufferCtl.move(bufferCtl.getX(), bufferCtl.getY() - 1)
+								break
+							case Qt.Key_Backspace:
+								if(!deleteSelection()) bufferCtl.removeChar()
+								break
+							case Qt.Key_Delete:
+								if(!deleteSelection()) {
+									if(bufferCtl.seek(1)) bufferCtl.removeChar()
+								}
+								break
+							default:
+								if(event.text.length == 1) insertText(event.text)
 								break
 						}
 						event.accepted = true

@@ -9,16 +9,20 @@ Rectangle {
 	Layout.alignment: Qt.AlignTop | Qt.AlignLeft
 
 	height: 20
-	color: "#1e1e2e"
+	gradient: Gradient {
+		GradientStop { position: 0.0; color: "#2d2d30" }
+		GradientStop { position: 1.0; color: "#252526" }
+	}
 
 	RowLayout {
+		Layout.leftMargin: 4
 		Text {
 			id: openText
 			Layout.fillHeight: true
 
 			font.pixelSize: 12
 			text: "Open ... |"
-			color: "white"
+			color: "#cccccc"
 
 			MouseArea {
 				anchors.fill: parent
@@ -37,7 +41,7 @@ Rectangle {
 
 			font.pixelSize: 12
 			text: "Save ... |"
-			color: "white"
+			color: "#cccccc"
 			MouseArea {
 				anchors.fill: parent
 				hoverEnabled: true
@@ -57,7 +61,7 @@ Rectangle {
 
 			font.pixelSize: 12
 			text: "Save As ... |"
-			color: "white"
+			color: "#cccccc"
 
 			MouseArea {
 				anchors.fill: parent

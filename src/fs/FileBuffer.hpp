@@ -12,7 +12,7 @@ class FileBuffer : public QObject {
 	Q_OBJECT
 	Q_PROPERTY(QString filePath READ filePath WRITE setFilePath NOTIFY filePathChanged)
 	Q_PROPERTY(QString contents READ contents NOTIFY contentsChanged)
-	Q_PROPERTY(qint64 pos READ getPosition NOTIFY positionChanged)
+	Q_PROPERTY(qint64 pos READ getPosition WRITE setPosition NOTIFY positionChanged)
 private:
 	QString selfFilePath = "";
 	QFile *currentFilePtr = nullptr;
@@ -40,6 +40,15 @@ private:
 
 	// QML exposes this as a JS number
 	qint64 getPosition() const { return this->position; }
+	void setPosition(qint64 p) {
+		if(p == this->position) return;
+		if(p >= this->currentBufferSize)
+			return;
+		if(p < 0) return;
+
+		this->position = p;
+		emit positionChanged();
+	}
 
 	// buffer manipulation functions (exposed to QML)
 	Q_INVOKABLE bool seek(int offset);
@@ -48,6 +57,9 @@ private:
 	Q_INVOKABLE bool write(const QString& text);
 	Q_INVOKABLE bool insert(const QString& text);
 	Q_INVOKABLE bool removeChar();
+	Q_INVOKABLE bool removeRange(qint64 start, qint64 length);
+	Q_INVOKABLE void copyToClipboard(const QString& text);
+	Q_INVOKABLE QString clipboardText() const;
 	Q_INVOKABLE qint64 getX();
 	Q_INVOKABLE qint64 getY();
 	Q_INVOKABLE bool move(qint64 x, qint64 y);
