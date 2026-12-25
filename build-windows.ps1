@@ -62,6 +62,33 @@ if ($BuildType -ne "Debug") {
 	Copy-Item -Path $crt -Destination $exe.DirectoryName -Force
 }
 
+# Installer that ships at the root of the zip. Per-user, so no admin rights needed.
+$installer = @'
+@echo off
+setlocal
+set "DEST=%LOCALAPPDATA%\Programs\FastEditor"
+set "EXE=%DEST%\__EXE__"
+if not exist "%~dp0__EXE__" (
+	echo Extract the whole zip first, then run install.cmd.
+	goto failed
+)
+robocopy "%~dp0." "%DEST%" /E /R:2 /W:2 /NFL /NDL /NJH /NJS
+if errorlevel 8 goto failed
+powershell -NoProfile -Command "$ErrorActionPreference = 'Stop'; $shell = New-Object -ComObject WScript.Shell; foreach ($folder in 'Programs', 'Desktop') { $s = $shell.CreateShortcut((Join-Path ([Environment]::GetFolderPath($folder)) 'FastEditor.lnk')); $s.TargetPath = $env:EXE; $s.WorkingDirectory = Split-Path $env:EXE; $s.Save() }"
+if errorlevel 1 goto failed
+echo Installed to %DEST%
+pause
+exit /b 0
+
+:failed
+echo Installation failed.
+pause
+exit /b 1
+'@
+$exeRelative = $exe.FullName.Substring($DistDir.Length + 1)
+$installer.Replace("__EXE__", $exeRelative) -split "`r?`n" |
+	Set-Content -Path (Join-Path $DistDir "install.cmd") -Encoding Ascii
+
 $zip = Join-Path $Root "dist\FastEditor-windows-x64.zip"
 if (Test-Path $zip) { Remove-Item -Force $zip }
 # Zip the whole install tree: bin\qt.conf can point to qml and plugins folders outside bin.
