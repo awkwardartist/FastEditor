@@ -27,13 +27,18 @@ Window {
 				var shift = (mods & Qt.ShiftModifier)
 				var alt = (mods & Qt.AltModifier)
 
-				if(event.key == Qt.Key_Return) bufferCtl.write("\n")
-				else if(event.text.length == 1) {
-					// update buffer
-					if(bufferCtl.write(event.text)) {
-						console.log("Wrote: " + event.text)
-						bufferText.data = bufferCtl.contents
-					}
+				switch(event.key) {
+					case Qt.Key_Return: bufferCtl.write("\n"); break
+					case Qt.Key_Left: bufferCtl.seek(1); break
+					case Qt.Key_Right: bufferCtl.seek(-1); break
+					default:
+						if(event.text.length == 1) {
+							// update buffer
+							if(bufferCtl.insert(event.text)) {
+								console.log("Inserted: " + event.text)
+							}
+						}
+						break
 				}
 				event.accepted = true
 			}
@@ -46,8 +51,7 @@ Window {
 				font.pixelSize: 12
 				color: "black"
 
-				property string data: ""
-				text: data
+				text: bufferCtl.contents
 			}
 		}
 	}

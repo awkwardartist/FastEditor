@@ -43,6 +43,7 @@ public:
 	Q_INVOKABLE bool read();
 	Q_INVOKABLE bool flush();
 	Q_INVOKABLE bool write(const QString& text);
+	Q_INVOKABLE bool insert(const QString& text);
 signals:
 	void contentsChanged();
 	void filePathChanged();
