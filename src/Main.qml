@@ -12,27 +12,49 @@ Window {
 
 	color: "#1e1e1e"
 
+	// load "path" into the buffer
+	function openFile(path) {
+		bufferCtl.filePath = path
+		if(!bufferCtl.read())
+			console.log("File path " + path + " unreadable?")
+	}
+
+	// open "path", asking to save first if the buffer has unsaved changes
+	function requestOpen(path) {
+		if(bufferCtl.isModified()) {
+			saveDialog.toOpen = path
+			saveDialog.open()
+		} else openFile(path)
+	}
+
 	FileDialog {
 		id: openFileDialog
 		title: "Open a text file"
 
-		onAccepted: {
-			bufferCtl.filePath = selectedFile.toString()
-			if(!bufferCtl.read()) {
-				console.log("File path " + selectedFile + " unreadable?")
-			}
-		}
+		onAccepted: requestOpen(selectedFile.toString())
 	}
 	FileDialog {
 		id: saveFileDialog
-		title: "Save file"
+		title: "Save as ..."
 		fileMode: FileDialog.SaveFile
+
+		// file to open after a successful save (set by saveDialog)
+		property string pendingOpen: ""
 
 		onAccepted: {
 			bufferCtl.filePath = selectedFile.toString()
-			if(!bufferCtl.flush())
+			if(!bufferCtl.flush()) {
 				console.log("Failed to save " + selectedFile)
+				pendingOpen = ""
+				return
+			}
+			if(pendingOpen !== "") {
+				const target = pendingOpen
+				pendingOpen = ""
+				openFile(target)
+			}
 		}
+		onRejected: pendingOpen = ""
 	}
 
 	ColumnLayout {
@@ -47,6 +69,35 @@ Window {
 			gradient: Gradient {
 				GradientStop { position: 0.0; color: "#1f1f1f" }
 				GradientStop { position: 1.0; color: "#181818" }
+			}
+			// prompt the user to save changes
+			MessageDialog {
+				id: saveDialog
+
+				title: "Save changes?"
+				text: "Would you like to save any unsaved changes?"
+				buttons: MessageDialog.Yes | MessageDialog.No
+
+				property string toOpen: ""
+
+				onButtonClicked: function(btn, role) {
+					if(toOpen === "") return
+					const target = toOpen
+					toOpen = ""
+					if(btn === MessageDialog.Yes) {
+						// no file open yet: ask for a path, then open target
+						if(bufferCtl.filePath === "") {
+							saveFileDialog.pendingOpen = target
+							saveFileDialog.open()
+						} else if(bufferCtl.flush()) {
+							openFile(target)
+						}
+					} else {
+						// discard changes and open target
+						openFile(target)
+					}
+				}
+				onRejected: toOpen = ""
 			}
 
 			// file drag/drop
@@ -66,10 +117,7 @@ Window {
 						return
 					drop.acceptProposedAction()
 
-					// now open new file (setFilePath converts file: URLs portably)
-					bufferCtl.filePath = fileUrl
-					if(!bufferCtl.read())
-						console.log("File at path " + fileUrl + " unreadable?")
+					requestOpen(fileUrl)
 				}
 			}
 			Flickable {

@@ -100,6 +100,7 @@ Q_INVOKABLE bool FileBuffer::removeChar() {
 
 	// contents first: updating text resets TextEdit.cursorPosition,
 	// so positionChanged must fire afterwards to restore it
+	this->modified = true;
 	emit contentsChanged();
 	emit positionChanged();
 	return true;
@@ -131,6 +132,7 @@ Q_INVOKABLE bool FileBuffer::removeRange(qint64 start, qint64 length) {
 	else if(this->position > start)
 		this->position = start;
 
+	this->modified = true;
 	emit contentsChanged();
 	emit positionChanged();
 	return true;
@@ -184,6 +186,7 @@ Q_INVOKABLE bool FileBuffer::insert(const QString& text) {
 	if(this->buffer)
 		free(this->buffer);
 	this->buffer = (char*)newBuffer;
+	this->modified = true;
 	emit contentsChanged();
 	emit positionChanged();
 	return true;
@@ -216,6 +219,7 @@ Q_INVOKABLE bool FileBuffer::write(const QString& text) {
 	this->currentBufferSize = strlen(newBuffer) + 1;
 	this->currentFileSize = this->currentBufferSize - 1;
 	this->buffer = newBuffer;
+	this->modified = true;
 	emit contentsChanged();
 	emit positionChanged();
 	return true;
@@ -252,6 +256,7 @@ Q_INVOKABLE bool FileBuffer::flush() {
 	if(!committed)
 		return false;
 
+	this->modified = false;
 	emit positionChanged();
 	emit contentsChanged();
 	return true;
@@ -281,6 +286,7 @@ Q_INVOKABLE bool FileBuffer::read() {
 	this->currentBufferSize = size + 1;
 	this->position = 0;
 
+	this->modified = false;
 	emit contentsChanged();
 	emit positionChanged();
 	return true;

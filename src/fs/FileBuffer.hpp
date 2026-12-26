@@ -24,6 +24,8 @@ private:
 	char *buffer = nullptr;
 	size_t currentBufferSize = 0;
 
+	bool modified = false; // set to true if buffer was modified without flush
+
 	bool open(const QString& path);
 
 	public:
@@ -68,6 +70,7 @@ private:
 	Q_INVOKABLE bool fileOpen() const { return (this->currentFilePtr != 0); }
 	Q_INVOKABLE qint64 countLines();
 	Q_INVOKABLE qint64 getLastPosition();						// gets the position of the last char in buffer
+	Q_INVOKABLE bool isModified() { return modified; }
 
 signals:
 	void positionChanged();
