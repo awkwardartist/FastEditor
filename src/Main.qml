@@ -149,23 +149,17 @@ Window {
 
 					text: bufferCtl.contents
 
-					// how far to scroll the screen
-					readonly property int jumpSize: bufferText.cursorRectangle.height 
-
 					// ensure cursor is ALWAYS visible
 					onCursorRectangleChanged: {
-						const textRect = bufferText.cursorRectangle
-						if(textRect.y < textFlick.contentY) {
-							// if not out of bounds, scroll when
-							// cursor goes off the screen
-							if(textFlick.contentY - jumpSize < 0)
-								textFlick.contentY = 0
-							else textFlick.contentY -= jumpSize
-						} else if(textRect.y + textRect.height >
-								textFlick.contentY + textFlick.height) {
-							// there are no bounds upwards I don't think,
-							// except maybe an overflow, but seems pretty unlikely
-							textFlick.contentY += jumpSize
+						if(bufferText.cursorPosition !== bufferCtl.pos) return
+						const cursor = bufferText.cursorRectangle
+						const maxContentY = Math.max(0, textFlick.contentHeight - textFlick.height)
+						if(textFlick.contentY > cursor.y) {
+							// cursor is above the visible area: align top edge to cursor
+							textFlick.contentY = Math.min(maxContentY, cursor.y)
+						} else if(cursor.y + cursor.height + 2 > textFlick.contentY + textFlick.height) {
+							// cursor is below the visible area: align bottom edge to cursor
+							textFlick.contentY = Math.min(maxContentY, cursor.y + cursor.height - textFlick.height) + 2
 						}
 					}
 					// handles click -> position seeking
