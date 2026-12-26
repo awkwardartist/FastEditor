@@ -1,50 +1,48 @@
 # FastEditor
 
+## Description
+
 A small Qt Quick text editor.
 
-## Build
+## Setup
 
-Requires Qt 6.3+ (Core, Quick, QML, Quick Dialogs/Controls) and CMake 3.21+.
+### Installation (Windows)
 
-### Linux (self-contained folder + tarball)
+- Download FastEditor-x.x.x-windows-x64.zip from the latest release
+- Extract the downloaded zip file
+- In the resulting folder, double-click `install.cmd` (May just show as "install" for some)
+
+After install is completed, you should find a FastEditor shortcut on your desktop. FastEditor is now installed.
+
+### Installation (Linux)
+
+- Download FastEditor-x.x.x-linux-x86_64.tar.gz from the latest release
+- Extract the file (e.g. with `tar xzvf path/to/FastEditor-x.x.x-linux-x86_64`)
+- In the resulting folder, run `install.sh`.
+
+### Build from Source (Windows)
+
+Windows requires no dependencies to build from source, the build script fetches them
+automatically.
+
+- Clone the source code, or extract a source zip.
+- Open the folder and double-click `build-windows.cmd` (**NOTE**: NOT `build-windows.ps1`, only the .cmd)
+- If prompted, restart computer and relaunch `build-windows.cmd` (Visual Studio build tools requires a restart on install).
+- Extract the zip at `dist/FastEditor-x.x.x-windows-x64.zip`.
+- In the resulting folder, run `install.cmd`.
+
+### Build from Source (Linux)
+
+Requires QtQuick and its dependencies.
 
 ```bash
+# build source
+git clone https://github.com/awkwardartist/FastEditor.git
+cd FastEditor
 ./build.sh
-```
 
-Requires `patchelf`. Output:
-
-- `dist/FastEditor-<version>-linux-<arch>/FastEditor`
-- `dist/FastEditor-<version>-linux-<arch>.tar.gz`
-
-The folder bundles Qt libraries, plugins, and QML modules next to the binary, so
-it can be copied to another machine and run directly.
-
-### Windows (self-contained folder + zip)
-
-Run from a Qt/MSVC developer prompt (or pass the Qt kit path):
-
-```bat
-build-windows.cmd C:\Qt\6.8.0\msvc2022_64
-```
-
-or from PowerShell:
-
-```powershell
-.\build-windows.ps1 -QtDir C:\Qt\6.8.0\msvc2022_64
-```
-
-Output:
-
-- `dist\windows\bin\FastEditor.exe` (with Qt DLLs/plugins/QML deployed)
-- `dist\FastEditor-windows-x64.zip`
-
-If `QT_DIR` is set in the environment, plain `build-windows.cmd` works too.
-
-### Manual CMake
-
-```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build
-./build/bin/FastEditor
+# install FastEditor
+cd dist
+tar xzvf FastEditor*-linux-x86_64.tar.gz
+FastEditor*-linux-x86_64/install.sh
 ```
