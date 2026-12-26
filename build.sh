@@ -50,10 +50,12 @@ Plugins = plugins
 QmlImports = qml
 EOF
 
-# QML modules used by the app and its controls/dialogs dependencies
-for module in QtQuick QtQml QML; do
+# QML modules used by the app and its controls/dialogs dependencies.
+# QtQuick.Dialogs' non-native FileDialog imports Qt.labs.folderlistmodel.
+for module in QtQuick QtQml QML Qt/labs/folderlistmodel; do
 	if [[ -d "$QT_QML/$module" ]]; then
-		cp -a "$QT_QML/$module" "$STAGE/qml/"
+		mkdir -p "$STAGE/qml/$(dirname "$module")"
+		cp -a "$QT_QML/$module" "$STAGE/qml/$module"
 	fi
 done
 
