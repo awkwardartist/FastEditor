@@ -9,7 +9,7 @@ VERSION="${VERSION:-1.0}"
 
 BUILD_DIR="$ROOT/build/linux-release"
 DIST_DIR="$ROOT/dist"
-STAGE_NAME="${APP_NAME}-${VERSION}-linux-$(uname -m)"
+STAGE_NAME="${APP_NAME}-linux-$(uname -m)"
 STAGE="$DIST_DIR/$STAGE_NAME"
 
 # --- locate Qt ---------------------------------------------------------------

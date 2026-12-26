@@ -22,13 +22,13 @@ After install is completed, you should find a FastEditor shortcut on your deskto
 
 ### Build from Source (Windows)
 
-Windows requires no dependencies to build from source, the build script fetches them 
+Windows requires no dependencies to build from source, the build script fetches them
 automatically.
 
 - Clone the source code, or extract a source zip.
 - Open the folder and double-click `build-windows.cmd` (**NOTE**: NOT `build-windows.ps1`, only the .cmd)
 - If prompted, restart computer and relaunch `build-windows.cmd` (Visual Studio build tools requires a restart on install).
-- Extract the zip at `dist/FastEditor-x.x.x-windows-x64.zip`. 
+- Extract the zip at `dist/FastEditor-x.x.x-windows-x64.zip`.
 - In the resulting folder, run `install.cmd`.
 
 ### Build from Source (Linux)
