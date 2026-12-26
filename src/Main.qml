@@ -123,6 +123,7 @@ Window {
 				}
 			}
 			Flickable {
+				id: textFlick
 				anchors.fill: parent
 				height: parent.height
 				contentWidth: width
@@ -148,6 +149,26 @@ Window {
 
 					text: bufferCtl.contents
 
+					// how far to scroll the screen
+					readonly property int jumpSize: bufferText.cursorRectangle.height 
+
+					// ensure cursor is ALWAYS visible
+					onCursorRectangleChanged: {
+						const textRect = bufferText.cursorRectangle
+						if(textRect.y < textFlick.contentY) {
+							// if not out of bounds, scroll when
+							// cursor goes off the screen
+							if(textFlick.contentY - jumpSize < 0)
+								textFlick.contentY = 0
+							else textFlick.contentY -= jumpSize
+						} else if(textRect.y + textRect.height >
+								textFlick.contentY + textFlick.height) {
+							// there are no bounds upwards I don't think,
+							// except maybe an overflow, but seems pretty unlikely
+							textFlick.contentY += jumpSize
+						}
+					}
+					// handles click -> position seeking
 					TapHandler {
 						onTapped: (eventPoint) => {
 							// seek bufferctl position on clicks
