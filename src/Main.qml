@@ -8,7 +8,8 @@ Window {
 	width: 640
 	height: 480
 	visible: true
-	title: (bufferCtl.filePath == "") ? "Fast Editor" : bufferCtl.filePath
+	readonly property string unsavedTitle: bufferCtl.modified ? " (unsaved)" : ""
+	title: bufferCtl.filePath + unsavedTitle
 
 	color: "#1e1e1e"
 

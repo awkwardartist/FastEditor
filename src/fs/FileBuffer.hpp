@@ -13,6 +13,7 @@ class FileBuffer : public QObject {
 	Q_PROPERTY(QString filePath READ filePath WRITE setFilePath NOTIFY filePathChanged)
 	Q_PROPERTY(QString contents READ contents NOTIFY contentsChanged)
 	Q_PROPERTY(qint64 pos READ getPosition WRITE setPosition NOTIFY positionChanged)
+	Q_PROPERTY(bool modified READ isModified NOTIFY modifiedChanged)
 private:
 	QString selfFilePath = "";
 	QFile *currentFilePtr = nullptr;
@@ -73,6 +74,7 @@ private:
 	Q_INVOKABLE bool isModified() { return modified; }
 
 signals:
+	void modifiedChanged();
 	void positionChanged();
 	void contentsChanged();
 	void filePathChanged();
