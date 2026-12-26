@@ -324,6 +324,8 @@ bool FileBuffer::open(const QString& path) {
 
 	// keep the in-memory buffer intact: read() replaces it explicitly,
 	// and save-as flows set filePath then flush without reloading.
+	this->modified = false;
+	emit modifiedChanged();
 	return true;
 }
 
