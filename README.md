@@ -17,7 +17,7 @@ After install is completed, you should find a FastEditor shortcut on your deskto
 ### Installation (Linux)
 
 - Download FastEditor-x.x.x-linux-x86_64.tar.gz from the latest release
-- Extract the file (e.g. with `tar xzvf path/to/FastEditor-x.x.x-linux-x86_64`)
+- Extract the file (e.g. with `tar xzvf path/to/FastEditor-x.x.x-linux-x86_64.tar.gz`)
 - In the resulting folder, run `install.sh`.
 
 ### Build from Source (Windows)
