@@ -49,6 +49,29 @@ Window {
 				GradientStop { position: 1.0; color: "#181818" }
 			}
 
+			// file drag/drop
+			DropArea {
+				id: fileDrop
+				anchors.fill: parent
+				z: 1
+
+				onDropped: (drop) => {
+					console.log("DROP")
+					if(!drop.hasUrls || drop.urls.length === 0)
+						return
+
+					// drop.urls holds QML url objects; only local files are files
+					const fileUrl = drop.urls[0].toString()
+					if(!fileUrl.startsWith("file:"))
+						return
+					drop.acceptProposedAction()
+
+					// now open new file (setFilePath converts file: URLs portably)
+					bufferCtl.filePath = fileUrl
+					if(!bufferCtl.read())
+						console.log("File at path " + fileUrl + " unreadable?")
+				}
+			}
 			Flickable {
 				anchors.fill: parent
 				height: parent.height
