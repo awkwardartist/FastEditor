@@ -28,7 +28,7 @@ automatically.
 - Clone the source code, or extract a source zip.
 - Open the folder and double-click `build-windows.cmd` (**NOTE**: NOT `build-windows.ps1`, only the .cmd)
 - If prompted, restart computer and relaunch `build-windows.cmd` (Visual Studio build tools requires a restart on install).
-- Extract the zip at `dist/FastEditor-x.x.x-windows-x64.zip`.
+- Extract the zip at `dist/FastEditor-windows-x64.zip`.
 - In the resulting folder, run `install.cmd`.
 
 ### Build from Source (Linux)
@@ -43,6 +43,6 @@ cd FastEditor
 
 # install FastEditor
 cd dist
-tar xzvf FastEditor*-linux-x86_64.tar.gz
-FastEditor*-linux-x86_64/install.sh
+tar xzvf FastEditor-linux-x86_64.tar.gz
+./FastEditor-linux-x86_64/install.sh
 ```
